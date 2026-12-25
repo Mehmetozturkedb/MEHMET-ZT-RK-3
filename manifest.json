@@ -3771,6 +3771,31 @@
       ]
     },
     {
+      "id": "trt_ozel",
+      "name": "TRT Özel (YouTube)",
+      "description": "TRT dizileri için özel sağlayıcı. Bölümler YouTube resmi kanallardan çekilir.",
+      "version": "1.0.0",
+      "author": "Mehmetozturkedb",
+      "supportedTypes": [
+        "tv",
+        "series"
+      ],
+      "filename": "https://raw.githubusercontent.com/Mehmetozturkedb/MEHMET-ZT-RK-3/main/trt_provider.js",
+      "enabled": true,
+      "formats": [
+        "hls",
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "tr"
+      ],
+      "resources": [
+        "stream"
+      ],
+      "supportsExternalPlayer": true
+    },
+    {
       "id": "tungtube",
       "name": "TungTube",
       "version": "1.5.0",
