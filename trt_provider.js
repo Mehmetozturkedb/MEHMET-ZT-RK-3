@@ -112,7 +112,6 @@ function mkStream(url, label, format, isHls, quality, headers) {
 function computeAbsoluteEpisode(tmdbId, season, episode, title) {
   if (season <= 1) return Promise.resolve({ absEpisode: episode, title: title });
 
-  // Yedi Numara özel kuralı
   if (String(tmdbId) === "42815" || String(tmdbId) === "tt0268868") {
     var abs = episode;
     if (season === 2) abs = episode + 39;
@@ -120,7 +119,6 @@ function computeAbsoluteEpisode(tmdbId, season, episode, title) {
     return Promise.resolve({ absEpisode: abs, title: "Yedi Numara" });
   }
 
-  // Genel kural: TMDB'den önceki sezonların bölüm sayılarını topla
   var offset = 0;
   var promises = [];
   for (var s = 1; s < season; s++) {
@@ -138,41 +136,9 @@ function computeAbsoluteEpisode(tmdbId, season, episode, title) {
   });
 }
 
-// ==================== GETSTREAMS ====================
-
-function getStreams(args) {
-  var tmdbId = args && args.id ? String(args.id) : "";
-  var season = args && args.season ? parseInt(args.season, 10) : 1;
-  var episode = args && args.episode ? parseInt(args.episode, 10) : 1;
-
-  // Başlık çöz
-  var titlePromise;
-  if (/^tt\d+$/i.test(tmdbId)) {
-    titlePromise = fetchJson("https://api.themoviedb.org/3/find/" + tmdbId + "?api_key=" + TMDB_API_KEY + "&external_source=imdb_id&language=tr-TR", {}, 10000).then(function(fd) {
-      if (fd && fd.tv_results && fd.tv_results[0]) return fd.tv_results[0].name || "";
-      if (fd && fd.movie_results && fd.movie_results[0]) return fd.movie_results[0].title || "";
-      return "";
-    });
-  } else if (/^\d+$/.test(tmdbId)) {
-    titlePromise = fetchJson("https://api.themoviedb.org/3/tv/" + tmdbId + "?api_key=" + TMDB_API_KEY + "&language=tr-TR", {}, 10000).then(function(dres) {
-      return dres ? (dres.name || "") : "";
-    });
-  } else {
-    titlePromise = Promise.resolve(tmdbId.replace(/-/g, " "));
-  }
-
-  return titlePromise.then(function(title) {
-    if (!title) return [];
-    return computeAbsoluteEpisode(tmdbId, season, episode, title).then(function(res) {
-      var absEpisode = res.absEpisode;
-      var actualTitle = res.title || title;
-      return searchYouTubeChannel(actualTitle, absEpisode);
-    });
-  }).catch(function() { return []; });
-}
+// ==================== YOUTUBE KANAL ARAMASI ====================
 
 function searchYouTubeChannel(title, episodeNum) {
-  // Kanal içi arama URL'si
   var queries = [
     "@YedinumaradizisiTRT/search?query=" + encodeURIComponent(episodeNum + ". Bölüm"),
     "@YedinumaradizisiTRT/search?query=" + encodeURIComponent(episodeNum + ".Bölüm"),
@@ -213,6 +179,38 @@ function searchYouTubeChannel(title, episodeNum) {
   }
 
   return tryQuery(0);
+}
+
+// ==================== GETSTREAMS ====================
+
+function getStreams(args) {
+  var tmdbId = args && args.id ? String(args.id) : "";
+  var season = args && args.season ? parseInt(args.season, 10) : 1;
+  var episode = args && args.episode ? parseInt(args.episode, 10) : 1;
+
+  var titlePromise;
+  if (/^tt\d+$/i.test(tmdbId)) {
+    titlePromise = fetchJson("https://api.themoviedb.org/3/find/" + tmdbId + "?api_key=" + TMDB_API_KEY + "&external_source=imdb_id&language=tr-TR", {}, 10000).then(function(fd) {
+      if (fd && fd.tv_results && fd.tv_results[0]) return fd.tv_results[0].name || "";
+      if (fd && fd.movie_results && fd.movie_results[0]) return fd.movie_results[0].title || "";
+      return "";
+    });
+  } else if (/^\d+$/.test(tmdbId)) {
+    titlePromise = fetchJson("https://api.themoviedb.org/3/tv/" + tmdbId + "?api_key=" + TMDB_API_KEY + "&language=tr-TR", {}, 10000).then(function(dres) {
+      return dres ? (dres.name || "") : "";
+    });
+  } else {
+    titlePromise = Promise.resolve(tmdbId.replace(/-/g, " "));
+  }
+
+  return titlePromise.then(function(title) {
+    if (!title) return [];
+    return computeAbsoluteEpisode(tmdbId, season, episode, title).then(function(res) {
+      var absEpisode = res.absEpisode;
+      var actualTitle = res.title || title;
+      return searchYouTubeChannel(actualTitle, absEpisode);
+    });
+  }).catch(function() { return []; });
 }
 
 // ==================== EXPORT ====================
