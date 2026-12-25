@@ -6,9 +6,6 @@ import unicodedata
 from urllib.request import urlopen, Request
 from urllib.parse import urljoin
 
-# ============================================================
-# BİRLEŞTİRİLECEK KAYNAK MANİFESTLER
-# ============================================================
 MANIFEST_URLS = [
     "https://falsisdev.github.io/anthology/manifest.json",
     "https://repo.bigbullapp.com/nuvio/manifest.json",
@@ -17,16 +14,8 @@ MANIFEST_URLS = [
     "https://raw.githubusercontent.com/mooncrown04/nuviotr/refs/heads/main/manifest.json",
     "https://burhanb3.github.io/nuvio-tr-hd/manifest.json",
     "https://raw.githubusercontent.com/Wekmed/nuvio/refs/heads/main/manifest.json",
-    # Önerilen ek kaynaklar (adresler kesinleşince yorumdan çıkarılacak):
-    # "https://raw.githubusercontent.com/ptmy53/nuvio-plugins/main/manifest.json",
-    # "https://raw.githubusercontent.com/csprofesor/csnuvio/main/manifest.json",
-    # "https://raw.githubusercontent.com/sezercaliskan249/nuvio-ultra/main/manifest.json",
-    # "https://raw.githubusercontent.com/budd-web/nuvio-trt-arsiv/main/manifest.json",
 ]
 
-# ============================================================
-# FİLTRE KURALLARI
-# ============================================================
 ANIME_KEYWORDS = [
     "anime", "manga", "tranime", "animecix", "animepahe", "animekai",
     "anisalt", "cizgi", "cizgimax", "cizgifilm", "animasyon"
@@ -38,16 +27,27 @@ TR_KEYWORDS = [
 ]
 NON_TR_LANG_PREFIXES = ("hi", "fr", "de", "es", "pt", "ru", "ar", "ja", "ko", "zh")
 
-# Kanal bazlı çakışan sağlayıcıları ele (anthology_diziler yamalı olarak çekiyor)
 EXCLUDED_IDS = {"trt1", "sinemacx", "sinemacx_2"}
 
 PATCH_PROVIDER_ID = "anthology_diziler"
 PATCH_SOURCE_URL = "https://falsisdev.github.io/anthology/providers/anthology_diziler.js"
 PATCH_LOCAL_PATH = "providers/anthology_diziler.js"
 
-# ============================================================
-# YARDIMCI FONKSİYONLAR
-# ============================================================
+LOCAL_TRT_SCRAPER = {
+    "id": "trt_ozel",
+    "name": "TRT Özel (YouTube)",
+    "description": "TRT dizileri için özel sağlayıcı. Bölümler YouTube resmi kanallardan çekilir.",
+    "version": "1.0.0",
+    "author": "Mehmetozturkedb",
+    "supportedTypes": ["tv", "series"],
+    "filename": "https://raw.githubusercontent.com/Mehmetozturkedb/MEHMET-ZT-RK-3/main/trt_provider.js",
+    "enabled": True,
+    "formats": ["hls", "m3u8", "mp4"],
+    "contentLanguage": ["tr"],
+    "resources": ["stream"],
+    "supportsExternalPlayer": True,
+}
+
 def download_text(url, timeout=30):
     try:
         req = Request(url, headers={"User-Agent": "Mozilla/5.0 (NuvioCombiner/1.0)"})
@@ -145,9 +145,6 @@ def slug(s):
     s = "".join(c for c in s if not unicodedata.combining(c))
     return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_") or "item"
 
-# ============================================================
-# ANTHOLOGY_DIZILER YAMASI (Absolute Episode)
-# ============================================================
 ABS_BLOCK = """
       var absEpisode = episode;
       if (season > 1) {
@@ -200,9 +197,6 @@ def apply_anthology_patch():
     print(f"[PATCH] yazıldı: {PATCH_LOCAL_PATH} ({len(js)} karakter)")
     return True
 
-# ============================================================
-# ANA BİRLEŞTİRME
-# ============================================================
 def build_manifest():
     collected = []
     seen_manifest_urls = set()
@@ -251,6 +245,10 @@ def build_manifest():
             print(f"[SKIP] eski sürüm: {name} v{s.get('version')} (mevcut v{prev[1].get('version')})")
 
     final_scrapers = [s for (_, s) in best_by_key.values()]
+
+    trt_id = turkish_lower(LOCAL_TRT_SCRAPER["id"])
+    final_scrapers = [s for s in final_scrapers if turkish_lower(str(s.get("id", ""))) != trt_id]
+    final_scrapers.append(LOCAL_TRT_SCRAPER)
 
     used_names, used_ids = set(), set()
     for s in final_scrapers:
